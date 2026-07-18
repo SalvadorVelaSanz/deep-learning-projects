@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wine Quality Predictor</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #f9f9f8;
+      --surface:   #ffffff;
+      --surface-2: #f4f4f2;
+      --border:    #e5e5e2;
+      --border-2:  #d8d8d5;
+      --text:      #1c1c1a;
+      --muted:     #888884;
+      --muted-2:   #b0b0ac;
+      --accent:    #3d6b4f;
+      --accent-bg: #edf4ef;
+      --radius:    8px;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 2.5rem 1rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* ── Header ── */
+    header {
+      width: 100%;
+      max-width: 900px;
+      margin-bottom: 1.75rem;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .eyebrow {
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 0.45rem;
+    }
+
+    header h1 {
+      font-size: 1.65rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+      color: var(--text);
+    }
+
+    header p {
+      margin-top: 0.35rem;
+      font-size: 0.85rem;
+      color: var(--muted);
+      max-width: 480px;
+    }
+
+    .api-badge {
+      font-size: 0.72rem;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 0.3rem 0.8rem;
+      white-space: nowrap;
+      margin-top: 0.25rem;
+    }
+
+    /* ── Card ── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      width: 100%;
+      max-width: 900px;
+      padding: 2rem;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+    }
+
+    .section-label {
+      font-size: 0.68rem;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted-2);
+      margin-bottom: 1.1rem;
+    }
+
+    /* ── Grid ── */
+    .fields-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.9rem;
+      margin-bottom: 1.75rem;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+    }
+
+    .field-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+    }
+
+    .field label {
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: var(--text);
+    }
+
+    .field .unit {
+      font-size: 0.67rem;
+      color: var(--muted-2);
+    }
+
+    .field .range {
+      font-size: 0.67rem;
+      color: var(--muted-2);
+      margin-bottom: 0.15rem;
+    }
+
+    .field input {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 0.5rem 0.65rem;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.88rem;
+      color: var(--text);
+      transition: border-color 0.15s, background 0.15s;
+      -moz-appearance: textfield;
+    }
+
+    .field input::-webkit-outer-spin-button,
+    .field input::-webkit-inner-spin-button { -webkit-appearance: none; }
+
+    .field input:focus {
+      outline: none;
+      border-color: var(--accent);
+      background: #fff;
+    }
+
+    /* ── Actions ── */
+    .actions {
+      display: flex;
+      gap: 0.75rem;
+      align-items: center;
+    }
+
+    .btn-predict {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      padding: 0.62rem 1.4rem;
+      border-radius: var(--radius);
+      font-family: 'Inter', sans-serif;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+
+    .btn-predict:hover { opacity: 0.88; }
+    .btn-predict:disabled { opacity: 0.45; cursor: default; }
+
+    .btn-reset {
+      background: none;
+      border: 1px solid var(--border-2);
+      padding: 0.62rem 1rem;
+      border-radius: var(--radius);
+      font-family: 'Inter', sans-serif;
+      font-size: 0.85rem;
+      color: var(--muted);
+      cursor: pointer;
+      transition: border-color 0.15s, color 0.15s;
+    }
+
+    .btn-reset:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* ── Divider ── */
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 1.75rem 0;
+    }
+
+    /* ── Resultado ── */
+    .result-box { display: none; }
+
+    .result-top {
+      display: flex;
+      align-items: flex-end;
+      gap: 1.25rem;
+      flex-wrap: wrap;
+    }
+
+    .result-number {
+      font-size: 4.5rem;
+      font-weight: 700;
+      letter-spacing: -0.05em;
+      line-height: 1;
+      color: var(--accent);
+    }
+
+    .result-meta { padding-bottom: 0.4rem; }
+
+    .result-rounded {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 0.2rem;
+    }
+
+    .result-sublabel {
+      font-size: 0.68rem;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted-2);
+    }
+
+    /* Escala */
+    .scale-wrap { margin-top: 1.25rem; }
+
+    .scale-track {
+      display: flex;
+      gap: 5px;
+      margin-bottom: 0.3rem;
+    }
+
+    .scale-pip {
+      flex: 1;
+      height: 4px;
+      border-radius: 2px;
+      background: var(--border);
+      transition: background 0.3s;
+    }
+
+    .scale-pip.active { background: var(--accent); }
+
+    .scale-nums {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.65rem;
+      color: var(--muted-2);
+    }
+
+    .result-error {
+      font-size: 0.85rem;
+      color: #c0392b;
+    }
+
+    /* ── Footer ── */
+    footer {
+      margin-top: 1.5rem;
+      font-size: 0.72rem;
+      color: var(--muted-2);
+      text-align: center;
+    }
+
+    @media (max-width: 640px) {
+      .fields-grid { grid-template-columns: repeat(2, 1fr); }
+      .result-number { font-size: 3.25rem; }
+    }
+
+    @media (max-width: 400px) {
+      .fields-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div>
+    <p class="eyebrow">Keras · FastAPI · UCI Wine Quality</p>
+    <h1>Wine Quality Predictor</h1>
+    <p>Introduce las 11 características físicoquímicas y la red neuronal estimará la puntuación de calidad del vino.</p>
+  </div>
+  <span class="api-badge">localhost:8000</span>
+</header>
+
+<div class="card">
+  <p class="section-label">Características físicoquímicas</p>
+
+  <div class="fields-grid" id="fieldsGrid"></div>
+
+  <div class="actions">
+    <button class="btn-predict" id="btnPredict">Predecir calidad</button>
+    <button class="btn-reset" id="btnReset">Restablecer</button>
+  </div>
+
+  <div class="result-box" id="resultado">
+    <div class="divider"></div>
+    <p class="section-label">Resultado</p>
+    <div class="result-top">
+      <span class="result-number" id="resNum">—</span>
+      <div class="result-meta">
+        <p class="result-rounded" id="resRounded"></p>
+        <p class="result-sublabel">Puntuación de calidad</p>
+      </div>
+    </div>
+    <div class="scale-wrap" id="scaleWrap" style="display:none">
+      <div class="scale-track" id="scalePips"></div>
+      <div class="scale-nums"><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span></div>
+    </div>
+    <p class="result-error" id="resError" style="display:none"></p>
+  </div>
+</div>
+
+<footer>
+  MAE 0.496 · RMSE 0.627 · R² 0.398 — entrenado sobre 1 599 vinos tintos portugueses
+</footer>
+
+<script>
+  const FIELDS = [
+    { id:'fixed_acidity',        label:'Fixed acidity',    unit:'g/dm³',  min:4.6,    max:15.9,   step:0.01,   def:7.4    },
+    { id:'volatile_acidity',     label:'Volatile acidity', unit:'g/dm³',  min:0.12,   max:1.58,   step:0.01,   def:0.70   },
+    { id:'citric_acid',          label:'Citric acid',      unit:'g/dm³',  min:0.0,    max:1.0,    step:0.01,   def:0.00   },
+    { id:'residual_sugar',       label:'Residual sugar',   unit:'g/dm³',  min:0.9,    max:15.5,   step:0.01,   def:1.9    },
+    { id:'chlorides',            label:'Chlorides',        unit:'g/dm³',  min:0.012,  max:0.611,  step:0.001,  def:0.076  },
+    { id:'free_sulfur_dioxide',  label:'Free SO₂',         unit:'mg/dm³', min:1.0,    max:72.0,   step:0.1,    def:11     },
+    { id:'total_sulfur_dioxide', label:'Total SO₂',        unit:'mg/dm³', min:6.0,    max:289.0,  step:0.1,    def:34     },
+    { id:'density',              label:'Density',          unit:'g/cm³',  min:0.9901, max:1.0037, step:0.0001, def:0.9978 },
+    { id:'pH',                   label:'pH',               unit:'',       min:2.74,   max:4.01,   step:0.01,   def:3.51   },
+    { id:'sulphates',            label:'Sulphates',        unit:'g/dm³',  min:0.33,   max:2.0,    step:0.01,   def:0.56   },
+    { id:'alcohol',              label:'Alcohol',          unit:'% vol',  min:8.4,    max:14.9,   step:0.1,    def:9.4    },
+  ];
+
+  const grid = document.getElementById('fieldsGrid');
+  FIELDS.forEach(f => {
+    const d = document.createElement('div');
+    d.className = 'field';
+    d.innerHTML = `
+      <div class="field-header">
+        <label for="${f.id}">${f.label}</label>
+        ${f.unit ? `<span class="unit">${f.unit}</span>` : ''}
+      </div>
+      <span class="range">${f.min} – ${f.max}</span>
+      <input type="number" id="${f.id}" min="${f.min}" max="${f.max}" step="${f.step}" value="${f.def}">
+    `;
+    grid.appendChild(d);
+  });
+
+  const pipsContainer = document.getElementById('scalePips');
+  for (let i = 0; i < 6; i++) {
+    const p = document.createElement('div');
+    p.className = 'scale-pip';
+    p.dataset.q = i + 3;
+    pipsContainer.appendChild(p);
+  }
+
+  function updateScale(rounded) {
+    document.querySelectorAll('.scale-pip').forEach(p => {
+      p.classList.toggle('active', parseInt(p.dataset.q) <= rounded);
+    });
+  }
+
+  document.getElementById('btnPredict').addEventListener('click', async () => {
+    const btn = document.getElementById('btnPredict');
+    const box = document.getElementById('resultado');
+    const resNum = document.getElementById('resNum');
+    const resRounded = document.getElementById('resRounded');
+    const resError = document.getElementById('resError');
+    const scaleWrap = document.getElementById('scaleWrap');
+
+    const params = new URLSearchParams();
+    let valid = true;
+    FIELDS.forEach(f => {
+      const v = Number(String(document.getElementById(f.id).value).replace(',', '.'));
+      if (isNaN(v)) { valid = false; return; }
+      params.set(f.id, v);
+    });
+
+    box.style.display = 'block';
+    resError.style.display = 'none';
+    scaleWrap.style.display = 'none';
+
+    if (!valid) {
+      resNum.textContent = '—';
+      resRounded.textContent = '';
+      resError.style.display = 'block';
+      resError.textContent = 'Revisa los valores introducidos.';
+      return;
+    }
+
+    btn.disabled = true;
+    resNum.textContent = '…';
+    resRounded.textContent = '';
+
+    try {
+      const res = await fetch(`http://127.0.0.1:8000/predecir?${params}`);
+      const data = await res.json();
+      if (res.ok && data.quality_predicha !== undefined) {
+        resNum.textContent = data.quality_predicha.toFixed(2);
+        resRounded.textContent = `Redondeado: ${data.quality_predicha_redondeada} / 8`;
+        scaleWrap.style.display = 'block';
+        updateScale(data.quality_predicha_redondeada);
+      } else {
+        resNum.textContent = '—';
+        resRounded.textContent = '';
+        resError.style.display = 'block';
+        resError.textContent = data.detail?.message || data.detail || 'Error en la predicción.';
+      }
+    } catch {
+      resNum.textContent = '—';
+      resError.style.display = 'block';
+      resError.textContent = 'No se pudo conectar con la API. ¿Está uvicorn en marcha?';
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  document.getElementById('btnReset').addEventListener('click', () => {
+    FIELDS.forEach(f => document.getElementById(f.id).value = f.def);
+    document.getElementById('resultado').style.display = 'none';
+    document.querySelectorAll('.scale-pip').forEach(p => p.classList.remove('active'));
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MNIST Digit Recogniser</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:          #f7f6f3;
+      --surface:     #ffffff;
+      --border:      #e8e4dc;
+      --text:        #1a1714;
+      --muted:       #7a736a;
+      --accent:      #2b4e8c;
+      --accent-light:#edf1f9;
+      --success:     #2b4e8c;
+      --success-bg:  #edf1f9;
+      --radius:      10px;
+      --shadow:      0 2px 12px rgba(26,23,20,0.07);
+    }
+
+    body {
+      font-family: 'DM Sans', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 2rem 1rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    header {
+      width: 100%;
+      max-width: 620px;
+      margin-bottom: 1.75rem;
+    }
+
+    .eyebrow {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.72rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 0.5rem;
+    }
+
+    header h1 {
+      font-size: 1.65rem;
+      font-weight: 600;
+      line-height: 1.2;
+    }
+
+    header p {
+      margin-top: 0.4rem;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      width: 100%;
+      max-width: 620px;
+      padding: 1.75rem;
+    }
+
+    .section-title {
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 1rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    /* ── Upload area ── */
+    .upload-area {
+      border: 2px dashed var(--border);
+      border-radius: var(--radius);
+      padding: 2rem;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+      position: relative;
+    }
+
+    .upload-area:hover,
+    .upload-area.drag-over {
+      border-color: var(--accent);
+      background: var(--accent-light);
+    }
+
+    .upload-area input[type=file] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+      width: 100%;
+      height: 100%;
+    }
+
+    .upload-icon {
+      font-size: 2rem;
+      margin-bottom: 0.5rem;
+      display: block;
+    }
+
+    .upload-text {
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .upload-text strong { color: var(--accent); }
+
+    /* ── Preview + resultado en fila ── */
+    .preview-row {
+      display: none;
+      margin-top: 1.25rem;
+      gap: 1.25rem;
+      align-items: center;
+    }
+
+    .preview-row.visible { display: flex; }
+
+    .preview-wrap {
+      flex-shrink: 0;
+      width: 110px;
+      height: 110px;
+      border-radius: 8px;
+      background: #1a1714;
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .preview-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      image-rendering: pixelated;
+    }
+
+    .preview-meta {
+      flex: 1;
+    }
+
+    .file-name {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 0.75rem;
+      word-break: break-all;
+    }
+
+    /* ── Botón ── */
+    .btn-predict {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      padding: 0.6rem 1.4rem;
+      border-radius: 6px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s;
+      margin-top: 1.25rem;
+      display: block;
+      width: 100%;
+    }
+
+    .btn-predict:hover { opacity: 0.88; }
+    .btn-predict:disabled { opacity: 0.5; cursor: default; }
+
+    /* ── Resultado ── */
+    .result-box {
+      display: none;
+      margin-top: 1.25rem;
+      padding: 1.25rem;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      background: var(--accent-light);
+    }
+
+    .result-box.error { background: #fdf1f0; border-color: #f5c6c2; }
+
+    .result-label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 0.5rem;
+    }
+
+    .result-digit-row {
+      display: flex;
+      align-items: baseline;
+      gap: 0.75rem;
+    }
+
+    .result-digit {
+      font-family: 'DM Mono', monospace;
+      font-size: 4rem;
+      font-weight: 500;
+      color: var(--accent);
+      line-height: 1;
+    }
+
+    .result-confidence {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    /* ── Barra de confianza ── */
+    .confidence-bar-wrap {
+      margin-top: 0.75rem;
+    }
+
+    .confidence-bar-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-bottom: 0.3rem;
+    }
+
+    .confidence-bar-track {
+      height: 5px;
+      background: var(--border);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .confidence-bar-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 3px;
+      transition: width 0.5s ease;
+      width: 0%;
+    }
+
+    .result-error-text {
+      font-size: 0.88rem;
+      color: #c0392b;
+    }
+
+    footer {
+      margin-top: 1.5rem;
+      font-size: 0.75rem;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    @media (max-width: 480px) {
+      .preview-row { flex-direction: column; align-items: flex-start; }
+      .result-digit { font-size: 3rem; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <p class="eyebrow">Keras · FastAPI · OpenCV · MNIST</p>
+  <h1>Handwritten Digit Recogniser</h1>
+  <p>Sube cualquier imagen con un dígito manuscrito. La API lo preprocesa con OpenCV y predice con una red neuronal entrenada sobre 70 000 imágenes.</p>
+</header>
+
+<div class="card">
+  <p class="section-title">Imagen de entrada</p>
+
+  <div class="upload-area" id="uploadArea">
+    <input type="file" id="fileInput" accept="image/*">
+    <span class="upload-icon">🖼</span>
+    <p class="upload-text"><strong>Haz clic o arrastra</strong> una imagen aquí<br>PNG, JPG, BMP — cualquier tamaño</p>
+  </div>
+
+  <div class="preview-row" id="previewRow">
+    <div class="preview-wrap">
+      <img id="preview" src="" alt="previsualización">
+    </div>
+    <div class="preview-meta">
+      <p class="file-name" id="fileName">—</p>
+      <p style="font-size:0.8rem;color:var(--muted)">La API redimensionará a 28×28 px en escala de grises antes de predecir.</p>
+    </div>
+  </div>
+
+  <button class="btn-predict" id="btnPredict" disabled>Reconocer dígito</button>
+
+  <div class="result-box" id="resultado">
+    <p class="result-label">Dígito reconocido</p>
+    <div class="result-digit-row">
+      <span class="result-digit" id="resDigit">—</span>
+      <span class="result-confidence" id="resConf"></span>
+    </div>
+    <div class="confidence-bar-wrap" id="confBarWrap" style="display:none">
+      <div class="confidence-bar-label">
+        <span>Confianza del modelo</span>
+        <span id="confPct"></span>
+      </div>
+      <div class="confidence-bar-track">
+        <div class="confidence-bar-fill" id="confBar"></div>
+      </div>
+    </div>
+    <p class="result-error-text" id="resError" style="display:none"></p>
+  </div>
+</div>
+
+<footer>
+  API local en <code>http://127.0.0.1:8000</code> · Accuracy 97.50% sobre 10 000 imágenes de test
+</footer>
+
+<script>
+  const fileInput   = document.getElementById('fileInput');
+  const uploadArea  = document.getElementById('uploadArea');
+  const previewRow  = document.getElementById('previewRow');
+  const preview     = document.getElementById('preview');
+  const fileName    = document.getElementById('fileName');
+  const btnPredict  = document.getElementById('btnPredict');
+  const resultado   = document.getElementById('resultado');
+  const resDigit    = document.getElementById('resDigit');
+  const resConf     = document.getElementById('resConf');
+  const confBarWrap = document.getElementById('confBarWrap');
+  const confBar     = document.getElementById('confBar');
+  const confPct     = document.getElementById('confPct');
+  const resError    = document.getElementById('resError');
+
+  function loadFile(file) {
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    preview.src = url;
+    fileName.textContent = file.name;
+    previewRow.classList.add('visible');
+    btnPredict.disabled = false;
+    resultado.style.display = 'none';
+  }
+
+  fileInput.addEventListener('change', () => loadFile(fileInput.files[0]));
+
+  uploadArea.addEventListener('dragover', e => { e.preventDefault(); uploadArea.classList.add('drag-over'); });
+  uploadArea.addEventListener('dragleave', () => uploadArea.classList.remove('drag-over'));
+  uploadArea.addEventListener('drop', e => {
+    e.preventDefault();
+    uploadArea.classList.remove('drag-over');
+    loadFile(e.dataTransfer.files[0]);
+  });
+
+  btnPredict.addEventListener('click', async () => {
+    const file = fileInput.files[0];
+    if (!file) return;
+
+    btnPredict.disabled = true;
+    resultado.style.display = 'block';
+    resultado.className = 'result-box';
+    resDigit.textContent = '…';
+    resConf.textContent = '';
+    confBarWrap.style.display = 'none';
+    resError.style.display = 'none';
+
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+
+      const res = await fetch('http://127.0.0.1:8000/predecir', { method: 'POST', body: fd });
+      const data = await res.json();
+
+      if (res.ok && data.digito_predicho !== undefined) {
+        resDigit.textContent = data.digito_predicho;
+        const pct = Math.round(data.confianza * 100);
+        resConf.textContent = `con ${pct}% de confianza`;
+        confBarWrap.style.display = 'block';
+        confPct.textContent = `${pct}%`;
+        setTimeout(() => { confBar.style.width = pct + '%'; }, 50);
+      } else {
+        resultado.className = 'result-box error';
+        resDigit.textContent = '—';
+        resError.style.display = 'block';
+        resError.textContent = data.detail || 'Error en la predicción.';
+      }
+    } catch {
+      resultado.className = 'result-box error';
+      resDigit.textContent = '—';
+      resError.style.display = 'block';
+      resError.textContent = 'No se pudo conectar con la API. Asegúrate de que uvicorn está en marcha.';
+    } finally {
+      btnPredict.disabled = false;
+    }
+  });
+</script>
+</body>
+</html>
